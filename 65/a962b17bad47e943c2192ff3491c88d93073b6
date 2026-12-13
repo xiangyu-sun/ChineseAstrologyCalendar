@@ -1,0 +1,24 @@
+Sources/ChineseAstrologyCalendar/TwelveGods.swift
+  s_354ad7dd43fbb9::t_beaee6ec7c6868 146-157,162-167,170
+  s_354ad7dd43fbb9::t_1e29673e13c8ee 57-62
+Tests/ChineseAstrologyCalendarTests/TwelveGodsSolarMonthTests.swift
+  s_354ad7dd43fbb9::t_9b613fb2143b4f 1-104
+CHANGELOG.md
+  s_354ad7dd43fbb9::t_34eb623f1fed99 5-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "65a962b17bad47e943c2192ff3491c88d93073b6",
+  "prompts": {},
+  "sessions": {
+    "s_354ad7dd43fbb9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "77d525cd-68b9-48cd-a72e-f0bfdeb8820e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Xiangyu  Sun <Xiangyu.sun@glovoapp.com>"
+    }
+  }
+}
