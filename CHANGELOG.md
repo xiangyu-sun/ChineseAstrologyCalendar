@@ -2,6 +2,15 @@
 
 All notable changes to this package. Releases follow [Semantic Versioning](https://semver.org).
 
+## 4.4.2
+
+### Fixed
+- `Date.twelveGod(timeZone:)` (and so `AlmanacDay.twelveGod`) now follows the solar month (月建) as printed almanacs
+  do: in each month opened by a 節, the day whose branch equals the month branch is 建, and the officer repeats on the
+  day a 節 begins. It used to anchor on the lunar month and disagreed with almanacs on about half the days of a year
+  (in 2027, every day from 小寒 on 5 January to the lunar new year was one officer ahead). Calendar days are still
+  reckoned in `timeZone`. No API changes; apps that show or rank by the officer get different, correct values.
+
 ## 4.4.1
 
 ### Added

@@ -54,6 +54,12 @@ public enum TwelveGods: Int, CaseIterable, TraditionalChineseNaming, Sendable {
   /// Traditional Chinese character for this god.
   public var traditionalChineseName: String { chinese }
 
+  /// A folk good/bad grading of the officer, from the 擇日 rhyme
+  /// 「建滿平收黑，除危定執黃，成開皆可用，閉破不相當」: 除危定執 → 黃道, 建滿平收 → 黑道,
+  /// 成開 → 平日 (usable), 破閉 → 大凶.
+  ///
+  /// This is not the almanac's 黃道日/黑道日, which comes from the separate 黃道黑道十二神
+  /// cycle (青龍, 明堂, 天刑, 朱雀, …) and can disagree with this grading on the same day.
   public var xiongjiL: String {
     switch self {
     case .establish:
@@ -137,81 +143,30 @@ public enum TwelveGods: Int, CaseIterable, TraditionalChineseNaming, Sendable {
 }
 
 public extension Date {
-  /// Returns the "建除十二神" for this date.
+  /// Returns the "建除十二神" day officer for this date.
+  ///
+  /// Follows the traditional solar-month rule (《協紀辨方書》 卷四 建除十二神):
+  /// within each solar month (月建), opened by a 節 (立春, 驚蟄, 清明, 立夏, 芒種, 小暑,
+  /// 立秋, 白露, 寒露, 立冬, 大雪, 小寒), the day whose earthly branch equals the month
+  /// branch is 建 and the officers follow in order. So the officer index is
+  /// `(day branch − month branch) mod 12`, and the officer of the day before a 節 repeats
+  /// on the day the 節 begins.
+  ///
+  /// The month branch is the ``Jieqi/monthBranch`` of the solar term in effect on this
+  /// date's calendar day in `timeZone` (see ``Date/jieqi(in:)``), and the day branch is
+  /// that day's ``Foundation/DateComponents/riZhi``.
   ///
   /// - Parameter timeZone: The time zone whose calendar day is used. Defaults
   ///   to the device's time zone; pass China Standard Time to match printed almanacs.
   func twelveGod(timeZone: TimeZone = .current) -> TwelveGods? {
-    var greg = Calendar(identifier: .gregorian)
-    greg.timeZone = timeZone
-    var chin = Calendar(identifier: .chinese)
-    chin.timeZone = timeZone
-
-    // 1) lunar month (1...12)
-    let lunarComp = chin.dateComponents([.year, .month, .day], from: self)
-    guard let lunarMonth = lunarComp.month else { return nil }
-    // Map lunar month to Earthly Branch: 正月=寅(3), 二月=卯(4), … 十一月=子(1), 十二月=丑(2)
-    let monthBranchRaw = ((lunarMonth + 1) % 12) + 1
-    guard let monthBranch = Dizhi(rawValue: monthBranchRaw) else { return nil }
-
-    // 2) find the "建" day in that lunar month: collect all riZhi == monthBranch dates, pick second if available
-    guard let firstOfLunarMonth = chin.date(from: DateComponents(year: lunarComp.year,
-                                                                 month: lunarComp.month,
-                                                                 day: 1)) else {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = timeZone
+    guard
+      let monthBranch = jieqi(in: timeZone)?.monthBranch,
+      let dayBranch = calendar.dateComponents([.year, .month, .day], from: self).riZhi
+    else {
       return nil
     }
-    var buildDates: [Date] = []
-    for offset in 0..<30 {
-      guard let candidate = greg.date(byAdding: .day, value: offset, to: firstOfLunarMonth) else {
-        break
-      }
-      if let branch = greg.dateComponents([.year, .month, .day], from: candidate).riZhi,
-         branch == monthBranch {
-        buildDates.append(candidate)
-      }
-    }
-    guard !buildDates.isEmpty else { return nil }
-    let jianDate = buildDates.count > 1 ? buildDates[1] : buildDates[0]
-
-    // 2b) if that jian-day lies after self, roll back to previous month's jian-day
-    let effectiveJianDate: Date
-    if let year = lunarComp.year, jianDate > self {
-      // previous lunar month/year
-      let prevMonth = lunarMonth > 1 ? lunarMonth - 1 : 12
-      let prevYear  = lunarMonth > 1 ? year : year - 1
-
-      guard let firstOfPrev = chin.date(from: DateComponents(year: prevYear,
-                                                             month: prevMonth,
-                                                             day: 1)) else {
-        return nil
-      }
-
-      // map and find previous month's jian: collect all matches, pick second if available
-      let prevBranchRaw = ((prevMonth + 1) % 12) + 1
-      guard let prevBranch = Dizhi(rawValue: prevBranchRaw) else { return nil }
-      var prevBuildDates: [Date] = []
-      for offset in 0..<30 {
-        guard let candidate = greg.date(byAdding: .day, value: offset, to: firstOfPrev) else {
-          break
-        }
-        if let branch = greg.dateComponents([.year, .month, .day], from: candidate).riZhi,
-           branch == prevBranch {
-          prevBuildDates.append(candidate)
-        }
-      }
-      guard !prevBuildDates.isEmpty else { return nil }
-      let prevJian = prevBuildDates.count > 1 ? prevBuildDates[1] : prevBuildDates[0]
-      effectiveJianDate = prevJian
-    } else {
-      effectiveJianDate = jianDate
-    }
-
-    // 3) days difference mod 12 → god index
-    guard let days = greg.dateComponents([.day], from: effectiveJianDate, to: self).day else {
-      return nil
-    }
-
-    let idx  = (days % 12 + 12) % 12  // ensure 0…11
-    return TwelveGods(rawValue: idx)
+    return TwelveGods(rawValue: ((dayBranch.rawValue - monthBranch.rawValue) % 12 + 12) % 12)
   }
 }
