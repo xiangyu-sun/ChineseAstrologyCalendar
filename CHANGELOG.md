@@ -2,6 +2,17 @@
 
 All notable changes to this package. Releases follow [Semantic Versioning](https://semver.org).
 
+## 4.4.3
+
+### Fixed
+- `DayConverter` lookups that start inside a lunar leap month (閏月) now return the upcoming dates. The leap flag of the
+  start date was carried into the months searched, so `find(days:inNextMonths:from:)`, `find(days:month:from:)` and
+  `find(day:month:inNextYears:from:)` returned at most the days left in the leap month, and `nextChineseNewYear(from:)`,
+  `isWithinMonths(_:beforeChineseNewYearFrom:)`, `ChineseFestival.nextDate(from:)` and `FestivalSource` could find
+  nothing. No API changes.
+- Days of a leap month are not returned, whatever the start date. Lookups from inside one used to return its remaining
+  days. `inNextMonths` counts from the month after it.
+
 ## 4.4.2
 
 ### Fixed

@@ -8,6 +8,13 @@ import Foundation
 /// either by scanning upcoming months or years. This is useful for calculating
 /// festival dates, moon phases, or recurring lunar events.
 ///
+/// ## Leap months
+///
+/// Lookups search regular months only, so a day of a leap month (閏月) is never
+/// returned. This follows the custom of keeping a festival in the regular month.
+/// The start date may be inside a leap month: the regular month with the same
+/// number is then over, and the search goes on from the month after it.
+///
 /// Example:
 /// ```swift
 /// let converter = DayConverter()
@@ -49,13 +56,16 @@ public final class DayConverter {
   ///
   /// - Parameters:
   ///   - days: Array of lunar days to search for.
-  ///   - inNextMonths: Number of months to search ahead.
+  ///   - inNextMonths: Number of regular months to search, starting with the month
+  ///     of `date`. If `date` is in a leap month, they start with the month after it.
   ///   - date: Starting date for the search. Defaults to the current date.
   /// - Returns: Array of events matching the criteria, sorted chronologically.
   public func find(days: [Day], inNextMonths: Int, from date: Date = Date()) -> [EventModel] {
-    let components = calendar.dateComponents([.era, .year, .month, .day], from: date)
+    let (components, isInLeapMonth) = regularMonthComponents(from: date)
+    // In a leap month, the regular month with the same number is already over.
+    let firstOffset = isInLeapMonth ? 1 : 0
 
-    return Array(0..<inNextMonths).reduce(into: [EventModel]()) { result, month in
+    return Array(firstOffset..<firstOffset + inNextMonths).reduce(into: [EventModel]()) { result, month in
 
       for d in days {
         var copy = components
@@ -99,7 +109,7 @@ public final class DayConverter {
   ///   - date: Starting date for the search. Defaults to the current date.
   /// - Returns: Array of events matching the criteria, sorted chronologically.
   public func find(day: Day, month: Dizhi, inNextYears: Int, from date: Date = Date()) -> [EventModel] {
-    let components = calendar.dateComponents([.era, .year, .month, .day], from: date)
+    let components = regularMonthComponents(from: date).components
     let monthConverted = (Dizhi.orderedMonthAlCases.firstIndex(of: month) ?? 0) + 1
     return Array(0...inNextYears).reduce(into: [EventModel]()) { result, year in
 
@@ -137,7 +147,7 @@ public final class DayConverter {
   ///   - date: Starting date for the search. Defaults to the current date.
   /// - Returns: Array of events matching the criteria, sorted chronologically.
   public func find(days: [Day], month: Dizhi, from date: Date = Date()) -> [EventModel] {
-    let components = calendar.dateComponents([.era, .year, .month, .day], from: date)
+    let components = regularMonthComponents(from: date).components
     let monthConverted = (Dizhi.orderedMonthAlCases.firstIndex(of: month) ?? 0) + 1
 
     return days.reduce(into: [EventModel]()) { result, day in
@@ -208,6 +218,21 @@ public final class DayConverter {
   func isValid(component: DateComponents, targetDate: Date, originDate: Date) -> Bool {
     targetDate >= originDate && calendar
       .dateComponents([.era, .year, .month, .day], from: targetDate) == component
+  }
+
+  // MARK: Private
+
+  /// The lunar era, year, month and day of `date`, with the leap flag cleared.
+  ///
+  /// The lookups change the month of these components. A leap flag left on would
+  /// ask for a leap month that does not exist, and `isValid` would reject the result.
+  private func regularMonthComponents(from date: Date) -> (components: DateComponents, isInLeapMonth: Bool) {
+    var components = calendar.dateComponents([.era, .year, .month, .day], from: date)
+    let isInLeapMonth = components.isLeapMonth == true
+    if isInLeapMonth {
+      components.isLeapMonth = false
+    }
+    return (components, isInLeapMonth)
   }
 
 }
