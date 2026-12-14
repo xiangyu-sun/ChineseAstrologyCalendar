@@ -1,0 +1,23 @@
+CHANGELOG.md
+  s_e900be45722e6d::t_ca9fc53eb7806b 5-15
+Sources/ChineseAstrologyCalendar/Date/DayConverter.swift
+  s_e900be45722e6d::t_e65b3592d5b2d1 11-17,59-60,64-66,68,112,150,223-237
+Tests/ChineseAstrologyCalendarTests/DayConverterLeapMonthTests.swift
+  s_e900be45722e6d::t_a5381176ffe752 1-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8ae725d8a69e6d778e4cb28a44393f125b815df6",
+  "prompts": {},
+  "sessions": {
+    "s_e900be45722e6d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "04469de3-b96b-4edc-a1cd-5e6a30bfd2c9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Xiangyu  Sun <Xiangyu.sun@glovoapp.com>"
+    }
+  }
+}
